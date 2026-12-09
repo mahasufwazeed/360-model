@@ -65,36 +65,13 @@ final class SceneTiles {
             createBitmap2 = createBitmap2;
         }
         createBitmap.recycle();
-        Throwable th = null;
-        try {
-            FileOutputStream fileOutputStream = new FileOutputStream(new File(file, String.valueOf(i) + ".png"));
-            try {
-                if (!createBitmap2.compress(Bitmap.CompressFormat.PNG, 100, fileOutputStream)) {
-                    throw new IOException();
-                }
-                fileOutputStream.close();
-                createBitmap2.recycle();
-                return new int[]{max, min};
-            } catch (Throwable th2) {
-                fileOutputStream.close();
-                throw th2;
+        try (FileOutputStream fileOutputStream = new FileOutputStream(new File(file, String.valueOf(i) + ".png"))) {
+            if (!createBitmap2.compress(Bitmap.CompressFormat.PNG, 100, fileOutputStream)) {
+                throw new IOException();
             }
-        } catch (Throwable th3) {
-            if (0 == 0) {
-                throw th3;
-            }
-            if (null != th3) {
-                try {
-                    th.addSuppressed(th3);
-                    throw null;
-                } catch (Throwable th4) {
-                    createBitmap2.recycle();
-                    throw th4;
-                }
-            }
-            throw null;
+            return new int[]{max, min};
+        } finally {
             createBitmap2.recycle();
-            throw th4;
         }
     }
 }

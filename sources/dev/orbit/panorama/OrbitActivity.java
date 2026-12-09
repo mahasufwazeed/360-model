@@ -3,6 +3,7 @@ package dev.orbit.panorama;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
+import android.content.ContentUris;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.database.Cursor;
@@ -22,6 +23,8 @@ import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.provider.MediaStore;
+import android.text.format.DateFormat;
 import android.util.LruCache;
 import android.view.MotionEvent;
 import android.view.TextureView;
@@ -34,11 +37,13 @@ import android.widget.TextView;
 import android.widget.Toast;
 import dev.orbit.panorama.Sphere;
 import java.io.File;
+import java.io.FileFilter;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -745,6 +750,7 @@ public class OrbitActivity extends Activity implements SensorEventListener, Text
                 float wrap = ((float) ((Sphere.wrap(point.yaw - OrbitActivity.this.sphere.points.get(0).yaw) / 180.0d) * width * 0.78d)) + width;
                 float height2 = (getHeight() * 0.19f) - ((((float) (point.pitch / 90.0d)) * 34.0f) * f);
                 Paint paint = this.marker;
+                int r7 = -1;
                 if (point.done) {
                     r7 = -12199775;
                 } else if (i != OrbitActivity.this.aim) {
@@ -989,11 +995,63 @@ public class OrbitActivity extends Activity implements SensorEventListener, Text
         To view partially-correct add '--show-bad-code' argument
     */
     public void m20lambda$5$devorbitpanoramaOrbitActivity() {
-        /*
-            Method dump skipped, instructions count: 328
-            To view this dump add '--comments-level debug' option
-        */
-        throw new UnsupportedOperationException("Method not decompiled: dev.orbit.panorama.OrbitActivity.m20lambda$5$devorbitpanoramaOrbitActivity():void");
+        boolean queryFailed = false;
+        this.galleryOpen = true;
+        closeCamera();
+        ArrayList<String> arrayList = new ArrayList<>();
+        final ArrayList<Uri> arrayList2 = new ArrayList<>();
+        final ArrayList<File> arrayList3 = new ArrayList<>();
+        File[] listFiles = getFilesDir().listFiles(new FileFilter() { // from class: dev.orbit.panorama.OrbitActivity$$ExternalSyntheticLambda8
+            @Override // java.io.FileFilter
+            public final boolean accept(File file) {
+                return OrbitActivity.lambda$23(file);
+            }
+        });
+        if (listFiles != null) {
+            Arrays.sort(listFiles, Collections.reverseOrder());
+            for (File file : listFiles) {
+                arrayList3.add(file);
+                String str = "Tour";
+                try (FileInputStream fileInputStream = new FileInputStream(new File(file, "scene.properties"))) {
+                    Properties properties = new Properties();
+                    properties.load(fileInputStream);
+                    str = properties.getProperty("name", "Tour");
+                } catch (IOException e) {
+                }
+                arrayList.add(String.valueOf(str) + " · " + ((Object) DateFormat.format("MMM d, h:mm a", file.lastModified())));
+            }
+        }
+        Uri uri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+        try (Cursor query = getContentResolver().query(uri, new String[]{"_id", "_display_name", "date_added"}, "relative_path=? AND is_pending=0", new String[]{"Pictures/Orbit/"}, "date_added DESC")) {
+            while (query != null && query.moveToNext()) {
+                arrayList2.add(ContentUris.withAppendedId(uri, query.getLong(0)));
+                arrayList.add(DateFormat.format("MMM d, yyyy · h:mm:ss a", query.getLong(2) * 1000).toString());
+            }
+        } catch (RuntimeException e2) {
+            queryFailed = true;
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle("My Gallery");
+        if (!arrayList.isEmpty()) {
+            builder.setAdapter(new TourCards(this, arrayList, arrayList3, arrayList2), new DialogInterface.OnClickListener() { // from class: dev.orbit.panorama.OrbitActivity$$ExternalSyntheticLambda9
+                @Override // android.content.DialogInterface.OnClickListener
+                public final void onClick(DialogInterface dialogInterface, int i) {
+                    OrbitActivity.this.m16lambda$24$devorbitpanoramaOrbitActivity(arrayList3, arrayList2, dialogInterface, i);
+                }
+            });
+        } else {
+            builder.setMessage(queryFailed ? "No saved tours found. Older photos could not be loaded." : "Your saved 360° tours will appear here. Tap Open camera to capture your first room.");
+        }
+        builder.setNegativeButton("Open camera", (DialogInterface.OnClickListener) null);
+        AlertDialog show = builder.show();
+        show.setOnDismissListener(new DialogInterface.OnDismissListener() { // from class: dev.orbit.panorama.OrbitActivity$$ExternalSyntheticLambda10
+            @Override // android.content.DialogInterface.OnDismissListener
+            public final void onDismiss(DialogInterface dialogInterface) {
+                OrbitActivity.this.m17lambda$25$devorbitpanoramaOrbitActivity(dialogInterface);
+            }
+        });
+        if (show.getWindow() != null) {
+            show.getWindow().setLayout(-1, -1);
+        }
     }
 
     static /* synthetic */ boolean lambda$23(File file) {
@@ -1006,92 +1064,48 @@ public class OrbitActivity extends Activity implements SensorEventListener, Text
         Throwable th = null;
         if (i < arrayList.size()) {
             File file = (File) arrayList.get(i);
-            try {
-                FileInputStream fileInputStream = new FileInputStream(new File(file, "scene.properties"));
-                try {
-                    Properties properties = new Properties();
-                    properties.load(fileInputStream);
-                    this.shots = Integer.parseInt(properties.getProperty("count"));
-                    this.step = Double.parseDouble(properties.getProperty("step"));
-                    this.tileWidth = Integer.parseInt(properties.getProperty("width"));
-                    this.tileHeight = Integer.parseInt(properties.getProperty("height"));
-                    this.spherical = "sphere".equals(properties.getProperty("format"));
-                    this.tourName = properties.getProperty("name", "Tour");
-                    this.description = properties.getProperty("description", "");
-                    this.complete = Boolean.parseBoolean(properties.getProperty("complete"));
-                    this.scene = file;
-                    showPhoto(true);
-                    fileInputStream.close();
-                    return;
-                } catch (Throwable th2) {
-                    fileInputStream.close();
-                    throw th2;
-                }
-            } catch (Throwable th3) {
-                if (0 == 0) {
-                    throw th3;
-                }
-                if (null != th3) {
-                    try {
-                        th.addSuppressed(th3);
-                    } catch (Exception e) {
-                        this.message = "Couldn’t open this tour.";
-                        refresh();
-                        return;
-                    }
-                }
-                throw null;
+            try (FileInputStream fileInputStream = new FileInputStream(new File(file, "scene.properties"))) {
+                Properties properties = new Properties();
+                properties.load(fileInputStream);
+                this.shots = Integer.parseInt(properties.getProperty("count"));
+                this.step = Double.parseDouble(properties.getProperty("step"));
+                this.tileWidth = Integer.parseInt(properties.getProperty("width"));
+                this.tileHeight = Integer.parseInt(properties.getProperty("height"));
+                this.spherical = "sphere".equals(properties.getProperty("format"));
+                this.tourName = properties.getProperty("name", "Tour");
+                this.description = properties.getProperty("description", "");
+                this.complete = Boolean.parseBoolean(properties.getProperty("complete"));
+                this.scene = file;
+                showPhoto(true);
+                return;
+            } catch (Exception e) {
+                this.message = "Couldn’t open this tour.";
+                refresh();
+                return;
             }
         }
         int size = i - arrayList.size();
-        try {
-            InputStream openInputStream = getContentResolver().openInputStream((Uri) arrayList2.get(size));
-            try {
-                Bitmap decodeStream = BitmapFactory.decodeStream(openInputStream);
-                if (decodeStream == null) {
-                    throw new IOException();
-                }
-                this.panorama = decodeStream;
-                try {
-                    boolean z = false;
-                    Cursor query = getContentResolver().query((Uri) arrayList2.get(size), new String[]{"_display_name"}, null, null, null);
-                    if (query != null) {
-                        try {
-                            if (query.moveToFirst()) {
-                                str = query.getString(0);
-                            }
-                        } finally {
-                        }
-                    }
-                    if (query != null) {
-                        query.close();
-                    }
-                    if (!str.startsWith("Orbit-wide-")) {
-                        z = true;
-                    }
-                    this.complete = z;
-                    showPhoto(true);
-                    if (openInputStream != null) {
-                        openInputStream.close();
-                    }
-                } finally {
-                }
-            } finally {
+        try (InputStream openInputStream = getContentResolver().openInputStream((Uri) arrayList2.get(size))) {
+            Bitmap decodeStream = BitmapFactory.decodeStream(openInputStream);
+            if (decodeStream == null) {
+                throw new IOException();
             }
-        } catch (Throwable th4) {
-            if (0 == 0) {
-                throw th4;
-            }
-            if (null != th4) {
-                try {
-                    th.addSuppressed(th4);
-                } catch (Exception e2) {
-                    this.message = "Couldn’t open this photo.";
-                    refresh();
-                    return;
+            this.panorama = decodeStream;
+            boolean z = false;
+            try (Cursor query = getContentResolver().query((Uri) arrayList2.get(size), new String[]{"_display_name"}, null, null, null)) {
+                if (query != null && query.moveToFirst()) {
+                    str = query.getString(0);
                 }
             }
-            throw null;
+            if (!str.startsWith("Orbit-wide-")) {
+                z = true;
+            }
+            this.complete = z;
+            showPhoto(true);
+        } catch (Exception e2) {
+            this.message = "Couldn’t open this photo.";
+            refresh();
+            return;
         }
     }
 
@@ -1118,7 +1132,6 @@ public class OrbitActivity extends Activity implements SensorEventListener, Text
     }
 
     private void save() {
-        FileOutputStream fileOutputStream;
         if (this.saved || this.scene == null) {
             return;
         }
@@ -1134,31 +1147,28 @@ public class OrbitActivity extends Activity implements SensorEventListener, Text
             properties.setProperty("description", this.description);
         }
         File file = new File(getFilesDir(), "tour-" + System.currentTimeMillis());
+        try (FileOutputStream fileOutputStream = new FileOutputStream(new File(this.scene, "scene.properties"))) {
+            properties.store(fileOutputStream, "Orbit cylindrical scene");
+        } catch (IOException e) {
+            this.message = "Couldn’t save. Check free space and try again.";
+            refresh();
+            return;
+        }
         try {
-            try {
-                fileOutputStream = new FileOutputStream(new File(this.scene, "scene.properties"));
-            } catch (IOException e) {
-                this.message = "Couldn’t save. Check free space and try again.";
+            if (!this.scene.renameTo(file)) {
+                throw new IOException();
             }
-            try {
-                properties.store(fileOutputStream, "Orbit cylindrical scene");
-                fileOutputStream.close();
-                if (!this.scene.renameTo(file)) {
-                    throw new IOException();
-                }
-                this.scene = file;
-                this.saved = true;
-                SphereView sphereView = this.immersive;
-                if (sphereView != null) {
-                    sphereView.relocate(file);
-                }
-                this.message = "Saved · " + this.tourName + " · 4320 × 2160";
-                refresh();
-            } catch (Throwable th) {
-                fileOutputStream.close();
-                throw th;
+            this.scene = file;
+            this.saved = true;
+            SphereView sphereView = this.immersive;
+            if (sphereView != null) {
+                sphereView.relocate(file);
             }
-        } finally {
+            this.message = "Saved · " + this.tourName + " · 4320 × 2160";
+            refresh();
+        } catch (IOException e2) {
+            this.message = "Couldn’t save. Check free space and try again.";
+            refresh();
         }
     }
 

@@ -65,17 +65,15 @@ final class Sphere {
             double d7 = 360.0d;
             int max2 = Math.max(3, (int) Math.ceil((Math.cos(Math.toRadians(d6)) * 360.0d) / (0.62d * d4)));
             int i2 = 1;
-            while (true) {
-                if (i2 >= (i == 0 ? 1 : -1)) {
-                    int i3 = 0;
-                    while (i3 < max2) {
-                        double d8 = d7;
-                        this.points.add(new Point(d + ((i3 * d8) / max2), i2 * d6));
-                        i3++;
-                        d7 = d8;
-                    }
-                    i2 -= 2;
+            while (i2 >= (i == 0 ? 1 : -1)) {
+                int i3 = 0;
+                while (i3 < max2) {
+                    double d8 = d7;
+                    this.points.add(new Point(d + ((i3 * d8) / max2), i2 * d6));
+                    i3++;
+                    d7 = d8;
                 }
+                i2 -= 2;
             }
             i++;
             d4 = d2;
@@ -252,19 +250,15 @@ final class Sphere {
             smallArr[i7] = new Small(224, iArr9[i7], iArr8[i7], fArr3[i7], align * 224.0d);
         }
         double radians = Math.toRadians(this.points.get(0).yaw);
-        Object[] objArr = true;
         double[] dArr = new double[W];
         double[] dArr2 = new double[W];
         int i8 = 0;
         while (i8 < W) {
-            Object[] objArr2 = objArr;
             double d3 = ((((i8 + 0.5d) / 4320.0d) - 0.5d) * 2.0d * 3.141592653589793d) + radians;
             dArr[i8] = Math.cos(d3);
             dArr2[i8] = Math.sin(d3);
             i8++;
-            objArr = objArr2;
         }
-        Object[] objArr3 = objArr;
         double[][] solveGains = solveGains(smallArr, radians, 240, 120);
         progress.update(8);
         byte[][] bArr = new byte[size][];
@@ -272,7 +266,7 @@ final class Sphere {
         byte[][] bArr3 = new byte[size][];
         for (int i9 = 0; i9 < size; i9++) {
             bArr[i9] = makeLut(solveGains[i9][0]);
-            bArr2[i9] = makeLut(solveGains[i9][objArr3 == true ? 1 : 0]);
+            bArr2[i9] = makeLut(solveGains[i9][1]);
             bArr3[i9] = makeLut(solveGains[i9][2]);
         }
         for (int i10 = 0; i10 < 4; i10++) {
@@ -430,7 +424,7 @@ final class Sphere {
                 i14++;
                 smallArr2 = smallArr;
                 c6 = c7;
-                z3 = z4 ? 1 : 0;
+                z3 = z4;
             }
             double[] dArr18 = dArr9;
             double[] dArr19 = dArr10;
@@ -551,7 +545,7 @@ final class Sphere {
             smallArr2 = smallArr;
             i4 = i;
             i5 = i2;
-            z3 = z5 ? 1 : 0;
+            z3 = z5;
             dArr9 = dArr18;
             dArr10 = dArr19;
             dArr12 = dArr22;
@@ -957,7 +951,8 @@ final class Sphere {
             }
             int i10 = i9 * i7;
             for (int i11 = 0; i11 < i7; i11++) {
-                if ((iArr[i10 + i11] >>> 24) != 0) {
+                int r15 = iArr[i10 + i11];
+                if ((r15 >>> 24) != 0) {
                     j2 += (r15 >> 16) & 255;
                     j3 += (r15 >> 8) & 255;
                     j4 += r15 & 255;
@@ -982,7 +977,8 @@ final class Sphere {
                 int i18 = 0;
                 while (i18 < i7) {
                     int i19 = i17 + i18;
-                    if ((iArr[i19] >>> 24) == 0) {
+                    int r11 = iArr[i19];
+                    if ((r11 >>> 24) == 0) {
                         int i20 = i14;
                         i5 = i12;
                         i6 = i20;

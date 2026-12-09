@@ -78,7 +78,7 @@ public final class OrbitViewer {
         viewerDialog.setOnDismissListener(new DialogInterface.OnDismissListener() { // from class: dev.orbit.panorama.OrbitViewer.2
             @Override // android.content.DialogInterface.OnDismissListener
             public void onDismiss(DialogInterface dialogInterface) {
-                if (OrbitViewer.current == ViewerDialog.this) {
+                if (OrbitViewer.current == viewerDialog) {
                     ViewerDialog unused = OrbitViewer.current = null;
                 }
                 try {
@@ -96,13 +96,15 @@ public final class OrbitViewer {
         new Thread(new Runnable() { // from class: dev.orbit.panorama.OrbitViewer.3
             @Override // java.lang.Runnable
             public void run() {
-                final File file2 = null;
+                File builtFile = null;
+                Throwable err = null;
                 try {
-                    th = null;
-                    file2 = OrbitViewer.build(activity, file, str2);
-                } catch (Throwable th) {
-                    th = th;
+                    builtFile = OrbitViewer.build(activity, file, str2);
+                } catch (Throwable t) {
+                    err = t;
                 }
+                final File file2 = builtFile;
+                final Throwable th = err;
                 handler.post(new Runnable() { // from class: dev.orbit.panorama.OrbitViewer.3.1
                     @Override // java.lang.Runnable
                     public void run() {
@@ -234,7 +236,7 @@ public final class OrbitViewer {
         private Runnable closeAction;
 
         ViewerDialog(Activity activity) {
-            super(activity, R.style.Theme.Black.NoTitleBar.Fullscreen);
+            super(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         }
 
         void setCloseAction(Runnable runnable) {

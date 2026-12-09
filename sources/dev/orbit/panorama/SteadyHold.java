@@ -37,7 +37,7 @@ final class SteadyHold {
     float progress(long j) {
         if (this.start != 0) {
             if (j - this.last <= 150) {
-                return Math.min(1.0f, (r2 - r0) / 650.0f);
+                return Math.min(1.0f, (this.last - this.start) / 650.0f);
             }
         }
         return 0.0f;

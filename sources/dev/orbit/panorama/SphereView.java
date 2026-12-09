@@ -86,7 +86,7 @@ final class SphereView extends GLSurfaceView implements GLSurfaceView.Renderer {
                     return;
                 }
                 long elapsedRealtime = SystemClock.elapsedRealtime();
-                SphereView.this.moveBy(Math.min(100L, elapsedRealtime - r2.tick) * 0.009f, 0.0f);
+                SphereView.this.moveBy(Math.min(100L, elapsedRealtime - SphereView.this.tick) * 0.009f, 0.0f);
                 SphereView.this.tick = elapsedRealtime;
                 SphereView.this.postOnAnimation(this);
             }
@@ -141,7 +141,8 @@ final class SphereView extends GLSurfaceView implements GLSurfaceView.Renderer {
                         double d = (((i5 + f) / 4.0f) - 0.5d) * 2.0d * 3.141592653589793d;
                         int i14 = i11;
                         int i15 = i4;
-                        double d2 = (0.5d - ((i6 + r10) / 2.0f)) * 3.141592653589793d;
+                        float vCoord = (i8 + iArr2[i13]) / 16.0f;
+                        double d2 = (0.5d - ((i6 + vCoord) / 2.0f)) * 3.141592653589793d;
                         int i16 = i9 + 1;
                         fArr[i9] = (float) (Math.cos(d2) * Math.sin(d));
                         int i17 = i16 + 1;

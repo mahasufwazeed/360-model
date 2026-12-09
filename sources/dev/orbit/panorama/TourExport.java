@@ -1,9 +1,19 @@
 package dev.orbit.panorama;
 
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
+import android.net.Uri;
+import android.provider.MediaStore;
+import android.util.Base64OutputStream;
+import java.io.BufferedOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import org.json.JSONObject;
 
 /* loaded from: classes.dex */
 final class TourExport {
@@ -21,12 +31,42 @@ final class TourExport {
         Code decompiled incorrectly, please refer to instructions dump.
         To view partially-correct add '--show-bad-code' argument
     */
-    static android.net.Uri create(android.content.Context r13, java.io.File r14, java.lang.String r15) throws java.io.IOException {
-        /*
-            Method dump skipped, instructions count: 398
-            To view this dump add '--comments-level debug' option
-        */
-        throw new UnsupportedOperationException("Method not decompiled: dev.orbit.panorama.TourExport.create(android.content.Context, java.io.File, java.lang.String):android.net.Uri");
+    static Uri create(Context context, File file, String str) throws IOException {
+        ContentValues contentValues = new ContentValues();
+        contentValues.put("_display_name", "Orbit-" + file.getName() + ".html");
+        contentValues.put("mime_type", "text/html");
+        contentValues.put("relative_path", "Download/Orbit");
+        contentValues.put("is_pending", (Integer) 1);
+        ContentResolver contentResolver = context.getContentResolver();
+        Uri insert = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues);
+        if (insert == null) {
+            throw new IOException();
+        }
+        try (OutputStream openOutputStream = contentResolver.openOutputStream(insert);
+             BufferedOutputStream bufferedOutputStream = new BufferedOutputStream(openOutputStream)) {
+            try (InputStream open = context.getAssets().open("tour.html")) {
+                copy(open, bufferedOutputStream);
+            }
+            text(bufferedOutputStream, "<script>openTour(" + JSONObject.quote(str).replace("<", "\\u003c") + ",[");
+            for (int i = 0; i < 8; i++) {
+                text(bufferedOutputStream, (i == 0 ? "" : ",") + "\"data:image/png;base64,");
+                try (FileInputStream fileInputStream = new FileInputStream(new File(file, "sphere-" + (i % 4) + "-" + (i / 4) + ".png"));
+                     Base64OutputStream base64OutputStream = new Base64OutputStream(bufferedOutputStream, 18)) {
+                    copy(fileInputStream, base64OutputStream);
+                }
+                text(bufferedOutputStream, "\"");
+            }
+            text(bufferedOutputStream, "]);</script></html>");
+        } catch (IOException | RuntimeException e) {
+            contentResolver.delete(insert, null, null);
+            throw e;
+        }
+        contentValues.clear();
+        contentValues.put("is_pending", (Integer) 0);
+        if (contentResolver.update(insert, contentValues, null, null) != 1) {
+            throw new IOException();
+        }
+        return insert;
     }
 
     private static void text(OutputStream outputStream, String str) throws IOException {
