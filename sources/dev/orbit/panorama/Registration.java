@@ -32,7 +32,7 @@ final class Registration {
             double d4 = d2 - i2;
             double d5 = 1.0d - d3;
             float[] fArr = this.pixels;
-            return ((1.0d - d4) * ((fArr[i3] * d5) + (fArr[i3 + 1] * d3))) + (d4 * ((d5 * fArr[i3 + r2]) + (d3 * fArr[i3 + r2 + 1])));
+            return ((1.0d - d4) * ((fArr[i3] * d5) + (fArr[i3 + 1] * d3))) + (d4 * ((d5 * fArr[i3 + this.w]) + (d3 * fArr[i3 + this.w + 1])));
         }
     }
 
@@ -43,8 +43,10 @@ final class Registration {
         double cos = Math.cos(d);
         double sin = Math.sin(d);
         for (int i4 = 0; i4 < 3; i4++) {
-            fArr2[(i2 * 3) + i4] = (float) ((fArr[r6] * cos) - (fArr[r9] * sin));
-            fArr2[(i3 * 3) + i4] = (float) ((fArr[r6] * sin) + (fArr[r9] * cos));
+            int r6 = (i2 * 3) + i4;
+            int r9 = (i3 * 3) + i4;
+            fArr2[r6] = (float) ((fArr[r6] * cos) - (fArr[r9] * sin));
+            fArr2[r9] = (float) ((fArr[r6] * sin) + (fArr[r9] * cos));
         }
         return fArr2;
     }
@@ -134,7 +136,7 @@ final class Registration {
         for (int i14 = 0; i14 < 9; i14++) {
             d13 += Math.pow(fArr[i14] - frame.initial[i14], 2.0d);
         }
-        return (d5 / i4) + (d13 * 110.0d);
+        return (d5 / i4) + (d13 * 35.0d);
     }
 
     static double align(Frame[] frameArr, double d) {
@@ -161,10 +163,10 @@ final class Registration {
             tan = d2;
             i3 = 0;
         }
-        double[] dArr = {2.0d, 1.0d, 0.5d, 0.25d};
+        double[] dArr = {2.0d, 1.0d, 0.5d, 0.25d, 0.125d};
         int i6 = i3;
         double d3 = tan;
-        for (int i7 = 4; i6 < i7; i7 = 4) {
+        for (int i7 = dArr.length; i6 < i7; i7 = dArr.length) {
             double d4 = dArr[i6];
             int i8 = 1;
             int i9 = 1;

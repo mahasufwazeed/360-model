@@ -203,14 +203,14 @@ final class Sphere {
             int normaliseRotation = normaliseRotation(readPose(i, fArr));
             iArr[i] = normaliseRotation;
             Bitmap rotate = rotate(decodeShot(i, 420), normaliseRotation);
-            int max = Math.max(2, (rotate.getHeight() * 112) / rotate.getWidth());
-            Bitmap createScaledBitmap = Bitmap.createScaledBitmap(rotate, 112, max, true);
+            int max = Math.max(2, (rotate.getHeight() * 224) / rotate.getWidth());
+            Bitmap createScaledBitmap = Bitmap.createScaledBitmap(rotate, 224, max, true);
             if (createScaledBitmap != rotate) {
                 rotate.recycle();
             }
-            int i2 = max * 112;
+            int i2 = max * 224;
             int[] iArr4 = new int[i2];
-            createScaledBitmap.getPixels(iArr4, 0, 112, 0, 0, 112, max);
+            createScaledBitmap.getPixels(iArr4, 0, 224, 0, 0, 224, max);
             createScaledBitmap.recycle();
             float[] fArr2 = new float[i2];
             double d = 0.0d;
@@ -234,7 +234,7 @@ final class Sphere {
                 fArr2[i6] = (float) (fArr2[i5] - d2);
                 i5 = i6 + 1;
             }
-            frameArr[i] = new Registration.Frame(112, max, fArr2, fArr);
+            frameArr[i] = new Registration.Frame(224, max, fArr2, fArr);
             iArr6[i] = iArr4;
             iArr7[i] = max;
             i++;
@@ -249,7 +249,7 @@ final class Sphere {
         Small[] smallArr = new Small[size];
         for (int i7 = 0; i7 < size; i7++) {
             fArr3[i7] = frameArr[i7].pose;
-            smallArr[i7] = new Small(112, iArr9[i7], iArr8[i7], fArr3[i7], align * 112.0d);
+            smallArr[i7] = new Small(224, iArr9[i7], iArr8[i7], fArr3[i7], align * 224.0d);
         }
         double radians = Math.toRadians(this.points.get(0).yaw);
         Object[] objArr = true;
@@ -619,6 +619,9 @@ final class Sphere {
         int i13 = i2 * 1080;
         int[] iArr3 = new int[2332800];
         short[] sArr = new short[2332800];
+        byte[] accumWt = new byte[2332800];
+        int[] shotPx = new int[2332800];
+        byte[] shotWt = new byte[2332800];
         int i14 = 0;
         while (i14 < i4) {
             if (!Thread.currentThread().isInterrupted()) {
@@ -644,6 +647,11 @@ final class Sphere {
                 double atan = Math.atan(Math.hypot(d2, d4) / (2.0d * d3));
                 int max = Math.max(i13, ((int) ((0.5d - ((asin + atan) / 3.141592653589793d)) * 2160.0d)) - 1);
                 int min = Math.min(i13 + 1080, ((int) ((0.5d - ((asin - atan) / 3.141592653589793d)) * 2160.0d)) + 2);
+                int rowStart = max;
+                int rowEnd = min;
+                if (rowEnd > rowStart) {
+                    Arrays.fill(shotWt, (rowStart - i13) * SIZE, (rowEnd - i13) * SIZE, (byte) 0);
+                }
                 byte[] bArr4 = bArr[i20];
                 byte[] bArr5 = bArr2[i20];
                 byte[] bArr6 = bArr3[i20];
@@ -708,15 +716,16 @@ final class Sphere {
                                         int i28 = bArr4[(sampleRotated >> 16) & 255] & 255;
                                         int i29 = bArr5[(sampleRotated >> 8) & 255] & 255;
                                         int i30 = bArr6[sampleRotated & 255] & 255;
-                                        int i31 = ((int) (min2 * 200.0d)) + 1;
+                                        int i31 = ((int) (min2 * 250.0d)) + 1;
                                         int i32 = i31 <= 255 ? i31 : 255;
                                         i11 = i19;
                                         i10 = i23;
                                         iArr2 = iArr5;
                                         sArr = sArr2;
-                                        int i33 = i32;
                                         c = 2160;
-                                        blend(iArr2, sArr, i9 + (i23 - i24), i28, i29, i30, i33);
+                                        int dstIdx = i9 + (i23 - i24);
+                                        shotPx[dstIdx] = (-16777216) | (i28 << 16) | (i29 << 8) | i30;
+                                        shotWt[dstIdx] = (byte) i32;
                                     }
                                 }
                             }
@@ -737,6 +746,9 @@ final class Sphere {
                     min = min;
                 }
                 iArr3 = iArr5;
+                if (rowEnd > rowStart) {
+                    Overlap.merge(iArr3, accumWt, shotPx, shotWt, SIZE, 1080, rowStart - i13, rowEnd - i13);
+                }
                 progress.update(((int) (((((i3 * i4) + i20) + 1) * 88.0d) / (i4 * 4.0d))) + 10);
                 i14 = i20 + 1;
                 i12 = i12;
@@ -744,6 +756,9 @@ final class Sphere {
             } else {
                 throw new IOException();
             }
+        }
+        for (int k = 0; k < 2332800; k++) {
+            sArr[k] = (short) (accumWt[k] & 255);
         }
         int i34 = 2;
         fillHoles(iArr3, sArr, SIZE, 1080);
@@ -842,7 +857,7 @@ final class Sphere {
         int i7 = i6 + i5;
         if (i7 > 4095) {
             i6 = (i6 + 1) >> 1;
-            iArr[i] = (((((iArr[i] >> 16) & 255) + 1) >> 1) << 16) | (-16777216) | (((((iArr[i] >> 8) & 255) + 1) >> 1) << 8) | (((iArr[i] & 255) + 1) >> 1);
+            i5 = (i5 + 1) >> 1;
             i7 = i6 + i5;
         }
         int i8 = ((((iArr[i] >> 16) & 255) * i6) + (i2 * i5)) / i7;
